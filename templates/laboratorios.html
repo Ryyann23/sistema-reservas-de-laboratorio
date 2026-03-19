@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratórios - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .invisivel { display: none !important; }
+        .disabled-action { pointer-events: none; opacity: 0.5; }
+        .filters-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .filters-row .search-box {
+            flex: 1 1 0;
+            width: 100%;
+            margin: 0;
+            position: relative;
+        }
+        .filters-row .search-box input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 2rem;
+        }
+        .filters-row .search-box i {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #888;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.3);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 10px;
+            width: 420px;
+            max-width: 95vw;
+            padding: 0;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+            min-width: 320px;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem 0.5rem 1.5rem;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 0.5rem 1.5rem 1.5rem 1.5rem;
+        }
+        #labForm {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.7rem 1.2rem;
+            align-items: end;
+        }
+        #labForm .form-group {
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        #labForm .form-group label {
+            font-size: 0.95em;
+            margin-bottom: 0.2em;
+        }
+        #labForm .form-group input,
+        #labForm .form-group select {
+            font-size: 1em;
+            padding: 0.35em 0.5em;
+        }
+        #labForm .form-group small {
+            font-size: 0.8em;
+            color: #888;
+        }
+        #labForm .form-actions {
+            grid-column: 1 / span 2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.7em;
+            margin-top: 0.7em;
+        }
+        #manutencaoGroup {
+            grid-column: 1 / span 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li class="active"><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+                </ul>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Laboratórios</h1>
+                    <p>Gerencie os laboratórios do sistema</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+            <div class="turmas-content">
+                <div class="section-header">
+                    <h2>Todos os Laboratórios</h2>
+                    <button class="btn-add" id="addLabBtn"
+                        {% if cargo != 4 and cargo != 5 %} style="display:none;" {% endif %}>
+                        <i class="fas fa-plus"></i> Novo Laboratório
+                    </button>
+                </div>
+                <div class="filters-row">
+                    <div class="search-box">
+                        <input type="text" placeholder="Pesquisar laboratórios..." id="searchLabs">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <label for="areaFilter">Filtrar por Área:</label>
+                        <select id="areaFilter">
+                            <option value="all">Todas</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="manutencaoFilter">Manutenção:</label>
+                        <select id="manutencaoFilter">
+                            <option value="all">Todos</option>
+                            <option value="1">Em manutenção</option>
+                            <option value="0">Disponível</option>
+                        </select>
+                    </div>
+                </div>
+                <table id="labsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Capacidade</th>
+                            <th>Localização</th>
+                            <th>Área</th>
+                            <th>Coordenador</th>
+                            <th>Técnico</th>
+                            <th>Status</th>
+                            <th id="acoesTh"
+                                {% if cargo != 4 and cargo != 5 and cargo != 2 %} style="display:none;" {% endif %}>
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <div class="modal" id="labModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Novo Laboratório</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="labForm">
+                    <input type="hidden" id="labId">
+                    <div class="form-group">
+                        <label for="labNome">Nome *</label>
+                        <input type="text" id="labNome" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="labCapacidade">Capacidade *</label>
+                        <input type="number" id="labCapacidade" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="labLocalizacao">Localização *</label>
+                        <input type="text" id="labLocalizacao" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="labArea">Área Relacionada *</label>
+                        <input type="text" id="labArea" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="labCoordenador">Coordenador *</label>
+                        <select id="labCoordenador" required>
+                            <option value="">Selecione</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="labTecnico">Técnico Responsável *</label>
+                        <select id="labTecnico" required>
+                            <option value="">Selecione</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="manutencaoGroup" style="display:none;">
+                        <label for="labManutencao">Em manutenção?</label>
+                        <select id="labManutencao">
+                            <option value="0">Não</option>
+                            <option value="1">Sim</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel">Cancelar</button>
+                        <button type="submit" class="btn-save">Salvar Laboratório</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const labModal = document.getElementById('labModal');
+        const btnAdd = document.getElementById('addLabBtn');
+        const btnClose = document.querySelector('.close-modal');
+        const btnCancel = document.querySelector('.btn-cancel');
+        const labForm = document.getElementById('labForm');
+        const labsTableBody = document.querySelector('#labsTable tbody');
+        const searchInput = document.getElementById('searchLabs');
+        const areaFilter = document.getElementById('areaFilter');
+        const manutencaoFilter = document.getElementById('manutencaoFilter');
+        const labNome = document.getElementById('labNome');
+        const labCapacidade = document.getElementById('labCapacidade');
+        const labLocalizacao = document.getElementById('labLocalizacao');
+        const labArea = document.getElementById('labArea');
+        const labCoordenador = document.getElementById('labCoordenador');
+        const labTecnico = document.getElementById('labTecnico');
+        const labManutencao = document.getElementById('labManutencao');
+        const labId = document.getElementById('labId');
+        const modalTitle = document.getElementById('modalTitle');
+        const manutencaoGroup = document.getElementById('manutencaoGroup');
+        const acoesTh = document.getElementById('acoesTh');
+        const cargo = Number('{{ cargo }}');
+        const idUsuario = Number('{{ id_usuario }}');
+        const nomeUsuario = `{{ nome_usuario }}`.trim();
+        let labsCache = [];
+        let areasCache = [];
+        let tecnicosCache = [];
+        let coordenadoresCache = [];
+
+        function preencherCoordenadores(callback) {
+            fetch('/api/usuarios?cargo=4')
+                .then(res => res.json())
+                .then(users => {
+                    labCoordenador.innerHTML = '<option value="">Selecione</option>';
+                    coordenadoresCache = users;
+                    users.forEach(u => {
+                        labCoordenador.add(new Option(u.nome, u.matricula));
+                    });
+                    if (callback) callback();
+                });
+        }
+        function preencherTecnicos(callback) {
+            fetch('/api/usuarios?cargo=2')
+                .then(res => res.json())
+                .then(users => {
+                    labTecnico.innerHTML = '<option value="">Selecione</option>';
+                    tecnicosCache = users;
+                    users.forEach(u => {
+                        const opt = new Option(u.nome, u.matricula);
+                        labTecnico.add(opt);
+                    });
+                    if (callback) callback();
+                });
+        }
+        function preencherAreas() {
+            fetch('/api/laboratorios/areas')
+                .then(res => res.json())
+                .then(areas => {
+                    areasCache = areas;
+                    while (areaFilter.options.length > 1) areaFilter.remove(1);
+                    areas.forEach(area => {
+                        areaFilter.add(new Option(area, area));
+                    });
+                });
+        }
+        function renderizarLabs(labs) {
+            labsTableBody.innerHTML = '';
+            if (!labs.length) {
+                labsTableBody.innerHTML = '<tr><td colspan="' + (cargo === 4 || cargo === 5 || cargo === 2 ? 9 : 8) + '" style="text-align:center;">Nenhum laboratório encontrado</td></tr>';
+                return;
+            }
+            labs.forEach(lab => {
+                let status = lab.manutencao == 1 ? 'Em manutenção' : 'Disponível';
+                let statusClass = lab.manutencao == 1 ? 'disabled-action' : '';
+                let tecnicoNome = lab.nome_tecnico || '';
+                const tr = document.createElement('tr');
+                let html = `
+                    <td>${lab.id_lab}</td>
+                    <td>${lab.nome_lab || ''}</td>
+                    <td>${lab.capacidade || ''}</td>
+                    <td>${lab.localizacao || ''}</td>
+                    <td>${lab.area || ''}</td>
+                    <td>${lab.nome_coordenador || ''}</td>
+                    <td>${tecnicoNome}</td>
+                    <td>
+                        <span class="${statusClass}">${status}</span>
+                    </td>
+                `;
+                if (cargo === 4 || cargo === 5) {
+                    html += `<td class="actions">
+                        <button class="btn-edit" data-id="${lab.id_lab}" title="Editar" style="background:${lab.manutencao == 1 ? '#e74c3c' : '#3498db'};color:#fff;">
+                            <i class="fas fa-${lab.manutencao == 1 ? 'wrench' : 'edit'}"></i>
+                        </button>
+                        <button class="btn-delete" data-id="${lab.id_lab}"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                } else if (cargo === 2) {
+                    if (tecnicoNome.trim() === nomeUsuario) {
+                        html += `<td class="actions">
+                            <button class="btn-edit" data-id="${lab.id_lab}" title="Editar manutenção" style="background:${lab.manutencao == 1 ? '#e74c3c' : '#3498db'};color:#fff;">
+                                <i class="fas fa-wrench"></i>
+                            </button>
+                        </td>`;
+                    } else {
+                        html += `<td class="actions"></td>`;
+                    }
+                }
+                tr.innerHTML = html;
+                labsTableBody.appendChild(tr);
+            });
+            adicionarEventosAcoes();
+        }
+        function buscarLabs() {
+            fetch('/api/laboratorios')
+                .then(res => res.json())
+                .then(labs => {
+                    labsCache = labs;
+                    aplicarFiltroPesquisa();
+                });
+        }
+        function aplicarFiltroPesquisa() {
+            let termo = searchInput.value.trim().toLowerCase();
+            let area = areaFilter.value;
+            let manutencao = manutencaoFilter.value;
+            let filtrados = labsCache;
+            if (area && area !== 'all') {
+                filtrados = filtrados.filter(lab => (lab.area || '').toLowerCase() === area.toLowerCase());
+            }
+            if (manutencao && manutencao !== 'all') {
+                filtrados = filtrados.filter(lab => String(lab.manutencao) === manutencao);
+            }
+            if (termo) {
+                filtrados = filtrados.filter(lab => {
+                    let tecnicoNome = lab.nome_tecnico || '';
+                    return (lab.nome_lab || '').toLowerCase().includes(termo) ||
+                        (lab.localizacao || '').toLowerCase().includes(termo) ||
+                        (lab.area || '').toLowerCase().includes(termo) ||
+                        (lab.capacidade + '').includes(termo) ||
+                        tecnicoNome.toLowerCase().includes(termo);
+                });
+            }
+            renderizarLabs(filtrados);
+        }
+        function adicionarEventosAcoes() {
+            document.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    fetch(`/api/laboratorios/${id}`)
+                        .then(async res => {
+                            if (!res.ok) {
+                                let msg = 'Erro ao buscar laboratório';
+                                try { const data = await res.json(); msg = data.error || msg; } catch {}
+                                throw new Error(msg);
+                            }
+                            return res.json();
+                        })
+                        .then(lab => {
+                            modalTitle.textContent = 'Editar Laboratório';
+                            labId.value = lab.id_lab || '';
+                            labNome.value = lab.nome_lab || '';
+                            labCapacidade.value = lab.capacidade || '';
+                            labLocalizacao.value = lab.localizacao || '';
+                            labArea.value = lab.area || '';
+                            labCoordenador.value = lab.id_coordenador || '';
+                            labTecnico.value = lab.id_tecnico || '';
+                            if (cargo === 4 || cargo === 5) {
+                                manutencaoGroup.style.display = '';
+                                labManutencao.value = lab.manutencao || '0';
+                                habilitarCamposForm(true);
+                            } else if (cargo === 2) {
+                                if ((lab.nome_tecnico || '').trim() === nomeUsuario) {
+                                    manutencaoGroup.style.display = '';
+                                    labManutencao.value = lab.manutencao || '0';
+                                    habilitarCamposForm(true);
+                                    labCoordenador.disabled = true;
+                                    labTecnico.disabled = true;
+                                } else {
+                                    manutencaoGroup.style.display = 'none';
+                                    habilitarCamposForm(false, true);
+                                }
+                            } else {
+                                manutencaoGroup.style.display = 'none';
+                                habilitarCamposForm(false, true);
+                            }
+                            labModal.style.display = 'flex';
+                        })
+                        .catch(err => alert(err.message));
+                };
+            });
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (confirm('Tem certeza que deseja excluir este laboratório?')) {
+                        fetch(`/api/laboratorios/${id}`, { method: 'DELETE' })
+                            .then(res => res.json())
+                            .then(resp => {
+                                if (resp.success) buscarLabs();
+                                else alert(resp.error || 'Erro ao excluir laboratório');
+                            });
+                    }
+                };
+            });
+        }
+        function habilitarCamposForm(tudo, tudoDesabilitado) {
+            if (tudo) {
+                labNome.disabled = false;
+                labCapacidade.disabled = false;
+                labLocalizacao.disabled = false;
+                labArea.disabled = false;
+                labCoordenador.disabled = false;
+                labTecnico.disabled = false;
+                labManutencao.disabled = false;
+                document.querySelector('.btn-save').disabled = false;
+            } else {
+                labNome.disabled = true;
+                labCapacidade.disabled = true;
+                labLocalizacao.disabled = true;
+                labArea.disabled = true;
+                labCoordenador.disabled = true;
+                labTecnico.disabled = true;
+                labManutencao.disabled = true;
+                document.querySelector('.btn-save').disabled = true;
+            }
+        }
+        if (btnAdd) {
+            btnAdd.addEventListener('click', function() {
+                modalTitle.textContent = 'Novo Laboratório';
+                labForm.reset();
+                labId.value = '';
+                manutencaoGroup.style.display = '';
+                habilitarCamposForm(true);
+                labModal.style.display = 'flex';
+            });
+        }
+        function fecharModal() { labModal.style.display = 'none'; }
+        btnClose.addEventListener('click', fecharModal);
+        btnCancel.addEventListener('click', fecharModal);
+        window.addEventListener('click', function(event) {
+            if (event.target === labModal) fecharModal();
+        });
+        labForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = labId.value;
+            const nome_lab = labNome.value.trim();
+            const capacidade = Number(labCapacidade.value);
+            const localizacao = labLocalizacao.value.trim();
+            const area = labArea.value.trim();
+            const id_coordenador = labCoordenador.value;
+            const id_tecnico = labTecnico.value;
+            const manutencao = Number(labManutencao.value);
+
+            if (cargo === 4 || cargo === 5) {
+                if (!nome_lab || !capacidade || !localizacao || !area || !id_coordenador || !id_tecnico) {
+                    alert('Preencha todos os campos obrigatórios.');
+                    return;
+                }
+            } else if (cargo === 2) {
+                let lab = labsCache.find(l => String(l.id_lab) === String(id));
+                if (id && lab && (lab.nome_tecnico || '').trim() !== nomeUsuario) {
+                    alert('Você não tem permissão para editar este laboratório.');
+                    return;
+                }
+                if (!nome_lab || !capacidade || !localizacao || !area || !id_coordenador || !id_tecnico) {
+                    alert('Preencha todos os campos obrigatórios.');
+                    return;
+                }
+            } else {
+                return;
+            }
+            const labData = {
+                nome_lab,
+                capacidade,
+                localizacao,
+                area,
+                id_coordenador,
+                id_tecnico,
+                manutencao
+            };
+            let url = '/api/laboratorios';
+            let method = 'POST';
+            if (id) {
+                url = `/api/laboratorios/${id}`;
+                method = 'PUT';
+            }
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(labData)
+            })
+            .then(async res => {
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Erro ao salvar laboratório');
+                }
+                return res.json();
+            })
+            .then(() => {
+                fecharModal();
+                buscarLabs();
+            })
+            .catch(err => alert(err.message));
+        });
+        areaFilter.addEventListener('change', aplicarFiltroPesquisa);
+        manutencaoFilter.addEventListener('change', aplicarFiltroPesquisa);
+        searchInput.addEventListener('input', aplicarFiltroPesquisa);
+        preencherCoordenadores(function() {
+            preencherTecnicos(function() {
+                preencherAreas();
+                buscarLabs();
+            });
+        });
+        if (cargo !== 4 && cargo !== 5 && cargo !== 2) {
+            if (btnAdd) btnAdd.style.display = 'none';
+            if (acoesTh) acoesTh.style.display = 'none';
+        } else {
+            if (acoesTh) acoesTh.style.display = '';
+        }
+    });
+    </script>
+</body>
+</html>

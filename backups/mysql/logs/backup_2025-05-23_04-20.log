@@ -1,0 +1,9 @@
+2025-05-23 04:20:04,895 - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-05-23 04:20:18,188 - INFO - === INÍCIO DO PROCESSO DE BACKUP ===
+2025-05-23 04:20:18,438 - INFO - Conexão bem-sucedida. Tabelas encontradas: 9
+2025-05-23 04:20:18,439 - INFO - Iniciando dump do banco de dados...
+2025-05-23 04:20:18,619 - INFO - Backup compactado criado: C:\Users\ryanb/backups/mysql/arquivos\tde_nayron-2025-05-23_04-20.sql.gz
+2025-05-23 04:20:18,644 - INFO - Arquivo criptografado criado: C:\Users\ryanb/backups/mysql/arquivos\tde_nayron-2025-05-23_04-20.sql.gz.enc
+2025-05-23 04:20:18,692 - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-05-23 04:20:21,850 - INFO - Upload para Google Drive concluído com sucesso!
+2025-05-23 04:20:21,857 - INFO - === PROCESSO DE BACKUP CONCLUÍDO ===

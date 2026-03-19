@@ -1,0 +1,4 @@
+backup_unificado: faz os dois tipos de backup sem criptografia.
+backup.py: faz o backup via driver nativo com criptografia.
+odbc_backup.py: faz o backup via ODBC com criptografia.
+descriptografar.py: descriptografa os backups (tá na cara).

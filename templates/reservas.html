@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservas - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .invisivel { display: none !important; }
+        .disabled-action { pointer-events: none; opacity: 0.5; }
+        .reservas-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+        .section-header { display: flex; justify-content: space-between; align-items: center; }
+        .btn-add { background: #27ae60; color: #fff; border: none; padding: 0.5em 1.2em; border-radius: 5px; cursor: pointer; font-weight: 500; }
+        .btn-aprovar, .btn-rejeitar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin: 0 2px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-aprovar {
+            background: #3498db;
+            color: #fff;
+        }
+        .btn-aprovar:hover {
+            background: #217dbb;
+        }
+        .btn-rejeitar {
+            background: #e74c3c;
+            color: #fff;
+        }
+        .btn-rejeitar:hover {
+            background: #c0392b;
+        }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.3); align-items: center; justify-content: center; }
+        .modal-content { background: #fff; border-radius: 10px; width: 400px; max-width: 95vw; padding: 0; box-shadow: 0 4px 24px rgba(0,0,0,0.18); min-width: 320px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem 0.5rem 1.5rem; }
+        .modal-header h3 { margin: 0; font-size: 1.2rem; }
+        .close-modal { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+        .modal-body { padding: 0.5rem 1.5rem 1.5rem 1.5rem; }
+        .form-group { margin-bottom: 1em; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 0.7em; }
+        .status-aprovado { color: #27ae60; font-weight: 600; }
+        .status-pendente { color: #f1c40f; font-weight: 600; }
+        .status-rejeitado { color: #e74c3c; font-weight: 600; }
+        .acoes-btns {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li class="active"><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+
+                </ul>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Reservas</h1>
+                    <p>Solicite e gerencie reservas de laboratórios</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+            <div class="reservas-content">
+                <div class="section-header">
+                    <h2 id="tituloReservas"></h2>
+                    <button class="btn-add" id="btnNovaReserva"><i class="fas fa-plus"></i> Nova Reserva</button>
+                </div>
+                <table id="reservasTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Laboratório</th>
+                            <th>Turma</th>
+                            <th>Responsável</th>
+                            <th>Data</th>
+                            <th>Horário</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                {% if cargo in [0, 3, 4, 5, '0', '3', '4', '5'] %}
+                <div class="section-header" style="margin-top:2em;">
+                    <h2>Reservas Pendentes para Aprovação</h2>
+                </div>
+                <table id="pendentesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Laboratório</th>
+                            <th>Turma</th>
+                            <th>Responsável</th>
+                            <th>Data</th>
+                            <th>Horário</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                {% endif %}
+                {% if cargo == 0 or cargo == '0' or cargo == 3 or cargo == 4 or cargo == 5 or cargo == '3' or cargo == '4' or cargo == '5' %}
+                <div class="section-header" style="margin-top:2em;">
+                    <h2>Histórico Completo de Reservas</h2>
+                </div>
+                <table id="historicoTable">
+                    <thead>
+                        <tr>
+                            <th>ID Reserva</th>
+                            <th>Ação</th>
+                            <th>Usuário</th>
+                            <th>Data/Hora</th>
+                            <th>Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+    <div class="modal" id="reservaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Nova Reserva</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="reservaForm">
+                    <div class="form-group">
+                        <label for="labSelect">Laboratório *</label>
+                        <select id="labSelect" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="turmaSelect">Turma *</label>
+                        <select id="turmaSelect" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dataReserva">Data *</label>
+                        <input type="date" id="dataReserva" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="horaInicio">Hora Início *</label>
+                        <input type="time" id="horaInicio" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="horaFim">Hora Fim *</label>
+                        <input type="time" id="horaFim" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-add">Solicitar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal" id="popupSolicitado">
+        <div class="modal-content" style="max-width:340px;text-align:center;">
+            <div class="modal-header" style="justify-content:center;">
+                <h3 style="font-size:1.1em;">Reserva solicitada para aprovação</h3>
+            </div>
+            <div class="modal-body">
+                <p>Sua solicitação de reserva foi enviada e aguarda aprovação.</p>
+                <button class="btn-add" id="btnFecharPopup">OK</button>
+            </div>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const cargo = Number('{{ cargo }}');
+        const tituloReservas = document.getElementById('tituloReservas');
+        const btnNovaReserva = document.getElementById('btnNovaReserva');
+        const reservaModal = document.getElementById('reservaModal');
+        const btnClose = reservaModal.querySelector('.close-modal');
+        const reservaForm = document.getElementById('reservaForm');
+        const labSelect = document.getElementById('labSelect');
+        const turmaSelect = document.getElementById('turmaSelect');
+        const dataReserva = document.getElementById('dataReserva');
+        const horaInicio = document.getElementById('horaInicio');
+        const horaFim = document.getElementById('horaFim');
+        const reservasTableBody = document.querySelector('#reservasTable tbody');
+        const pendentesTableBody = document.querySelector('#pendentesTable tbody');
+        const historicoTableBody = document.querySelector('#historicoTable tbody');
+        let labs = [], turmas = [];
+
+        function abrirModal() { reservaModal.style.display = 'flex'; }
+        function fecharModal() { reservaModal.style.display = 'none'; }
+        btnNovaReserva.onclick = abrirModal;
+        btnClose.onclick = fecharModal;
+        window.onclick = function(e) { 
+            if (e.target === reservaModal) fecharModal();
+            if (e.target === document.getElementById('popupSolicitado')) {
+                document.getElementById('popupSolicitado').style.display = 'none';
+            }
+        };
+
+        function gerarCodigoTurma(turma) {
+            return (turma.sigla || '') + (turma.numero || '');
+        }
+
+        function carregarLabsTurmas() {
+            fetch('/api/laboratorios').then(res=>res.json()).then(data=>{
+                labs = data;
+                labSelect.innerHTML = '<option value="">Selecione</option>';
+                labs.filter(lab => lab.manutencao == 0).forEach(lab=>{
+                    labSelect.add(new Option(lab.nome_lab, lab.id_lab));
+                });
+            });
+            fetch('/api/turmas').then(res=>res.json()).then(data=>{
+                turmas = data;
+                turmaSelect.innerHTML = '<option value="">Selecione</option>';
+                turmas.forEach(turma=>{
+                    turmaSelect.add(new Option(turma.turma_nome || turma.id_turma, turma.id_turma));
+                });
+            });
+        }
+
+        function formatarData(dataStr) {
+            if (!dataStr) return '';
+            let data = dataStr.split('T')[0].split(' ')[0];
+            const [ano, mes, dia] = data.split('-');
+            if (ano && mes && dia) return `${dia}/${mes}/${ano}`;
+            return dataStr;
+        }
+
+        function formatarHorario(horaInicio, horaFim) {
+            function soHora(h) {
+                if (!h) return '';
+                return h.split(':').slice(0,2).join(':');
+            }
+            if (horaInicio && horaFim) return `${soHora(horaInicio)} - ${soHora(horaFim)}`;
+            if (horaInicio) return soHora(horaInicio);
+            if (horaFim) return soHora(horaFim);
+            return '';
+        }
+
+        reservaForm.onsubmit = function(e) {
+            e.preventDefault();
+            const id_lab = labSelect.value;
+            const id_turma = turmaSelect.value;
+            const data = dataReserva.value;
+            const inicio = horaInicio.value;
+            const fim = horaFim.value;
+            if (!id_lab || !id_turma || !data || !inicio || !fim) return alert('Preencha todos os campos.');
+            if (inicio >= fim) return alert('Horário final deve ser maior que o inicial.');
+            fetch('/api/reservas', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ id_lab, id_turma, data, inicio, fim })
+            })
+            .then(async res=>{
+                if (!res.ok) {
+                    let msg = 'Erro ao solicitar reserva';
+                    try { const d = await res.json(); msg = d.error || msg; } catch {}
+                    throw new Error(msg);
+                }
+                return res.json();
+            })
+            .then(()=>{
+                fecharModal();
+                document.getElementById('popupSolicitado').style.display = 'flex';
+                location.reload();
+            })
+            .catch(err=>alert(err.message));
+        };
+
+        function buscarCodigoTurmaPorId(id_turma) {
+            const turma = turmas.find(t => String(t.id_turma) === String(id_turma));
+            if (turma) {
+                if (!turma.codigoTurma) turma.codigoTurma = gerarCodigoTurma(turma);
+                return turma.codigoTurma || turma.id_turma;
+            }
+            return id_turma;
+        }
+
+        if (cargo === 1) {
+            tituloReservas.textContent = 'Minhas Reservas';
+            btnNovaReserva.style.display = '';
+        } else if ([3,4,5].includes(cargo)) {
+            tituloReservas.textContent = 'Todas as Reservas';
+            btnNovaReserva.style.display = '';
+        } else if (cargo === 0) {
+            tituloReservas.textContent = 'Todas as Reservas';
+            btnNovaReserva.style.display = 'none';
+        } else {
+            tituloReservas.textContent = 'Reservas';
+            btnNovaReserva.style.display = 'none';
+        }
+
+        function carregarReservas() {
+            let url = '/api/reservas/minhas';
+            if ([0,3,4,5].includes(cargo)) url = '/api/reservas/todas';
+            fetch(url)
+            .then(res=>res.json())
+            .then(reservas=>{
+                reservasTableBody.innerHTML = '';
+                if (!reservas.length) {
+                    reservasTableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhuma reserva encontrada</td></tr>';
+                    return;
+                }
+                reservas.forEach(r=>{
+                    let status = r.aprovada ? '<span class="status-aprovado">Aprovada</span>' : '<span class="status-pendente">Pendente</span>';
+                    let horario = '';
+                    if (r.horario) {
+                        horario = r.horario;
+                    } else if (r.hora_inicio && r.hora_fim) {
+                        horario = formatarHorario(r.hora_inicio, r.hora_fim);
+                    } else if (r.hora_inicio) {
+                        horario = formatarHorario(r.hora_inicio, null);
+                    }
+                    let nomeTurma = r.turma_nome || r.id_turma;
+                    let podeDeletar = false;
+                    if (cargo === 1 && String(r.id_professor) === "{{ session['user_id'] }}") podeDeletar = true;
+                    if ([3,4,5].includes(cargo)) podeDeletar = true;
+                    let acoes = '';
+                    if (podeDeletar) {
+                        acoes += `
+                            <div class="acoes-btns">
+                                <button class="btn-rejeitar btn-delete" data-id="${r.id_reserva}" title="Excluir"><i class="fas fa-trash"></i></button>
+                            </div>
+                        `;
+                    }
+                    reservasTableBody.innerHTML += `
+                        <tr>
+                            <td>${r.id_reserva}</td>
+                            <td>${r.nome_lab||r.id_lab}</td>
+                            <td>${nomeTurma}</td>
+                            <td>${r.nome_professor||r.id_professor}</td>
+                            <td>${formatarData(r.data)}</td>
+                            <td>${horario}</td>
+                            <td>${status}</td>
+                            <td>${acoes}</td>
+                        </tr>
+                    `;
+                });
+                if (![0].includes(cargo)) {
+                    setTimeout(()=>{
+                        document.querySelectorAll('.btn-delete').forEach(btn=>{
+                            btn.onclick = function() {
+                                const id = this.getAttribute('data-id');
+                                if (confirm('Tem certeza que deseja excluir esta reserva?')) {
+                                    fetch(`/api/reservas/${id}`, {method:'DELETE'})
+                                    .then(res=>res.json())
+                                    .then(resp=>{
+                                        if (resp.success) {
+                                            location.reload();
+                                        } else {
+                                            alert(resp.error || 'Erro ao excluir reserva');
+                                        }
+                                    });
+                                }
+                            };
+                        });
+                    }, 100);
+                }
+            });
+        }
+
+        function carregarPendentes() {
+            if (cargo === 1) {
+                if (document.getElementById('pendentesTable')) {
+                    document.getElementById('pendentesTable').style.display = 'none';
+                }
+                document.querySelectorAll('.section-header').forEach(function(header) {
+                    if (header.textContent && header.textContent.includes('Reservas Pendentes para Aprovação')) {
+                        header.style.display = 'none';
+                    }
+                });
+                return;
+            }
+            fetch('/api/reservas/pendentes')
+            .then(res=>res.json())
+            .then(reservas=>{
+                pendentesTableBody.innerHTML = '';
+                if (!reservas.length) {
+                    pendentesTableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Nenhuma reserva pendente</td></tr>';
+                    return;
+                }
+                reservas.forEach(r=>{
+                    let status = '<span class="status-pendente">Pendente</span>';
+                    let horario = '';
+                    if (r.horario) {
+                        horario = r.horario;
+                    } else if (r.hora_inicio && r.hora_fim) {
+                        horario = formatarHorario(r.hora_inicio, r.hora_fim);
+                    } else if (r.hora_inicio) {
+                        horario = formatarHorario(r.hora_inicio, null);
+                    }
+                    let nomeTurma = r.turma_nome || r.id_turma;
+                    let acoes = '';
+                    if ([3,4,5].includes(cargo)) {
+                        acoes = `
+                            <div class="acoes-btns">
+                                <button class="btn-aprovar" data-id="${r.id_reserva}" title="Aprovar">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button class="btn-rejeitar" data-id="${r.id_reserva}" title="Rejeitar">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    pendentesTableBody.innerHTML += `
+                        <tr>
+                            <td>${r.id_reserva}</td>
+                            <td>${r.nome_lab||r.id_lab}</td>
+                            <td>${nomeTurma}</td>
+                            <td>${r.nome_professor||r.id_professor}</td>
+                            <td>${formatarData(r.data)}</td>
+                            <td>${horario}</td>
+                            <td>${status}</td>
+                            <td>${acoes}</td>
+                        </tr>
+                    `;
+                });
+                if ([3,4,5].includes(cargo)) {
+                    document.querySelectorAll('.btn-aprovar').forEach(btn=>{
+                        btn.onclick = function() {
+                            const id = this.getAttribute('data-id');
+                            fetch(`/api/reservas/${id}/aprovar`, {method:'POST'})
+                            .then(res=>res.json())
+                            .then(()=>{ carregarReservas(); carregarPendentes(); });
+                        };
+                    });
+                    document.querySelectorAll('.btn-rejeitar').forEach(btn=>{
+                        btn.onclick = function() {
+                            const id = this.getAttribute('data-id');
+                            fetch(`/api/reservas/${id}/rejeitar`, {method:'POST'})
+                            .then(res=>res.json())
+                            .then(()=>{ carregarReservas(); carregarPendentes(); });
+                        };
+                    });
+                }
+            });
+        }
+
+        if ([0,3,4,5].includes(cargo)) {
+            function carregarHistorico() {
+                fetch('/api/reservas/historico_completo')
+                .then(res=>res.json())
+                .then(historico=>{
+                    historicoTableBody.innerHTML = '';
+                    if (!historico.length) {
+                        historicoTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Nenhum histórico encontrado</td></tr>';
+                        return;
+                    }
+                    historico.forEach(h => {
+                        let dataHoraBr = h.data_hora || '';
+                        historicoTableBody.innerHTML += `
+                            <tr>
+                                <td>${h.id_reserva}</td>
+                                <td>${h.acao}</td>
+                                <td>${h.nome_usuario || h.usuario}</td>
+                                <td>${dataHoraBr}</td>
+                                <td>${h.detalhes || ''}</td>
+                            </tr>
+                        `;
+                    });
+                });
+            }
+            if (document.getElementById('historicoTable')) {
+                carregarHistorico();
+            }
+        }
+
+        carregarLabsTurmas();
+        carregarReservas();
+        carregarPendentes();
+
+        document.getElementById('btnFecharPopup').onclick = function() {
+            document.getElementById('popupSolicitado').style.display = 'none';
+        };
+    });
+    </script>
+    <script>console.log('cargo:', '{{ cargo }}');</script>
+</body>
+</html>

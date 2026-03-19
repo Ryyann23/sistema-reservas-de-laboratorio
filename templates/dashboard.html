@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .dashboard-content {
+            background-color: white;
+            padding: 24px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.07);
+        }
+        .dashboard-cards {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+        .dashboard-card {
+            flex: 1 1 180px;
+            min-width: 180px;
+            background: #3f5a75;
+            border-radius: 10px;
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .dashboard-card .icon {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            color: #f6f6f6;
+        }
+        .dashboard-card .label {
+            font-size: 1.1em;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+        .dashboard-card .value {
+            font-size: 2.1em;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .dashboard-quick-charts {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 36px;
+        }
+        .dashboard-quick-charts .chart-box {
+            flex: 1;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            padding: 18px 18px 8px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .dashboard-quick-charts h4 {
+            font-size: 1.08rem;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: #444;
+        }
+        .dashboard-section {
+            margin-bottom: 36px;
+        }
+        .dashboard-section h3 {
+            font-size: 1.2em;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            margin-bottom: 10px;
+        }
+        .dashboard-table th, .dashboard-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+        .dashboard-table th {
+            background: #3f5a75;
+            color: #fff;
+            font-weight: 500;
+        }
+        .dashboard-table tr:last-child td {
+            border-bottom: none;
+        }
+        .status-aprovado {
+            color: #27ae60;
+            font-weight: 600;
+        }
+        .status-pendente {
+            color: #f1c40f;
+            font-weight: 600;
+        }
+        .status-rejeitada {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        @media (max-width: 900px) {
+            .dashboard-cards, .dashboard-quick-charts { flex-direction: column; gap: 1.2rem; }
+        }
+        /* Modal styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 1000;
+            display: none;
+        }
+        .modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+            padding: 32px 28px 22px 28px;
+            z-index: 1001;
+            min-width: 40;
+            max-width: 40;
+            display: none;
+            text-align: center;
+        }
+        .modal h2 {
+            margin-bottom: 12px;
+            color: #e74c3c;
+            font-size: 1.3em;
+        }
+        .modal p {
+            color: #444;
+            margin-bottom: 18px;
+        }
+        .modal button {
+            background: #3f5a75;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 22px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li class="active"><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+                </ul>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Dashboard</h1>
+                    <p>Visão geral do sistema de reservas de laboratórios</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+            <div class="dashboard-content">
+                <div class="dashboard-cards">
+                    <div class="dashboard-card">
+                        <div class="icon"><i class="fas fa-calendar-check"></i></div>
+                        <div class="label">Reservas Totais</div>
+                        <div class="value">{{ total_reservas }}</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="icon"><i class="fas fa-flask"></i></div>
+                        <div class="label">Laboratórios</div>
+                        <div class="value">{{ total_labs }}</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="icon"><i class="fas fa-users"></i></div>
+                        <div class="label">Turmas</div>
+                        <div class="value">{{ total_turmas }}</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                        <div class="label">Professores</div>
+                        <div class="value">{{ total_professores }}</div>
+                    </div>
+                    <div class="dashboard-card">
+                        <div class="icon"><i class="fas fa-user"></i></div>
+                        <div class="label">Usuários</div>
+                        <div class="value">{{ total_usuarios }}</div>
+                    </div>
+                </div>
+                <div class="dashboard-quick-charts">
+                    <div class="chart-box">
+                        <h4>Usuários por Cargo</h4>
+                        <canvas id="usuariosCargoChart" width="345" height="50"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h4>Laboratórios</h4>
+                        <canvas id="labsStatusChart" width="120" height="50"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h4>Reservas</h4>
+                        <canvas id="reservasStatusChart" width="120" height="50"></canvas>
+                    </div>
+                </div>
+                <div class="dashboard-section">
+                    <h3>Reservas Recentes</h3>
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Laboratório</th>
+                                <th>Turma</th>
+                                <th>Responsável</th>
+                                <th>Data</th>
+                                <th>Horário</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% if reservas_recentes %}
+                            {% for r in reservas_recentes %}
+                            <tr>
+                                <td>{{ r.id_reserva }}</td>
+                                <td>{{ r.nome_lab }}</td>
+                                <td>{{ r.turma_nome }}</td>
+                                <td>{{ r.nome_professor }}</td>
+                                <td>{{ r.data.strftime('%d/%m/%Y') if r.data else '' }}</td>
+                                <td>{{ r.horario }}</td>
+                                <td>
+                                    {% if r.aprovada %}
+                                        <span class="status-aprovado">Aprovada</span>
+                                    {% elif r.etapa < 3 %}
+                                        <span class="status-pendente">Pendente</span>
+                                    {% else %}
+                                        <span class="status-rejeitada">Rejeitada</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="7" style="text-align:center;">Nenhuma reserva recente</td></tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="dashboard-section">
+                    <h3>Laboratórios em Manutenção</h3>
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>Capacidade</th>
+                                <th>Localização</th>
+                                <th>Área</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% if labs_manutencao %}
+                            {% for lab in labs_manutencao %}
+                            <tr>
+                                <td>{{ lab.id_lab }}</td>
+                                <td>{{ lab.nome_lab }}</td>
+                                <td>{{ lab.capacidade }}</td>
+                                <td>{{ lab.localizacao }}</td>
+                                <td>{{ lab.area }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="5" style="text-align:center;">Nenhum laboratório em manutenção</td></tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="dashboard-section">
+                    <h3>Últimas Ações no Sistema</h3>
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Ação</th>
+                                <th>Usuário</th>
+                                <th>Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% if historico_recente %}
+                            {% for h in historico_recente %}
+                            <tr>
+                                <td>{{ h.data_hora }}</td>
+                                <td>{{ h.acao }}</td>
+                                <td>{{ h.nome_usuario or h.usuario }}</td>
+                                <td>{{ h.detalhes }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" style="text-align:center;">Nenhuma ação recente</td></tr>
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/usuarios')
+        .then(res => res.json())
+        .then(usuarios => {
+            const cargos = {0:0,1:0,2:0,3:0,4:0,5:0};
+            usuarios.forEach(u => { cargos[u.cargo] = (cargos[u.cargo]||0)+1; });
+            const labels = ['Auditor','Professor','Técnico','Coord. Curso','Coord. Lab','Reitoria'];
+            const data = [cargos[0],cargos[1],cargos[2],cargos[3],cargos[4],cargos[5]];
+            const rainbowColors = [
+                'hsl(0, 50%, 49%)',    
+                'hsl(30, 50%, 49%)',   
+                'hsl(60, 50%, 49%)',   
+                'hsl(120, 50%, 49%)',  
+                'hsl(240, 50%, 49%)',  
+                'hsl(270, 50%, 49%)'   
+            ];
+            new Chart(document.getElementById('usuariosCargoChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: rainbowColors
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom' } }, cutout: '65%' }
+            });
+        });
+
+    fetch('/api/laboratorios')
+        .then(res => res.json())
+        .then(labs => {
+            let manutencao = 0, disponiveis = 0;
+            labs.forEach(l => l.manutencao ? manutencao++ : disponiveis++);
+            new Chart(document.getElementById('labsStatusChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Disponíveis','Em Manutenção'],
+                    datasets: [{
+                        data: [disponiveis, manutencao],
+                        backgroundColor: ['hsl(210, 50%, 49%)','hsl(0, 50%, 49%)']
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom' } } }
+            });
+        });
+
+    fetch('/api/reservas/todas')
+        .then(res => res.json())
+        .then(reservas => {
+            let aprovadas = 0, pendentes = 0;
+            reservas.forEach(r => r.aprovada ? aprovadas++ : pendentes++);
+            const amarelo = 'hsl(60, 50%, 49%)';
+            const verde = 'hsl(120, 50%, 49%)';
+            const ctx = document.getElementById('reservasStatusChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Aprovadas','Pendentes'],
+                        datasets: [{
+                            data: [aprovadas, pendentes],
+                            backgroundColor: [verde, amarelo]
+                        }]
+                    },
+                    options: { plugins: { legend: { position: 'bottom' } } }
+                });
+            }
+        });
+});
+</script>
+</body>
+</html>

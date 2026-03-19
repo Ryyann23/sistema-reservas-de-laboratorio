@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backups - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .backup-actions {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .backup-list {
+            margin-top: 2rem;
+        }
+        .backup-list table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .backup-list th, .backup-list td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+        .backup-list th {
+            background: #102f51;
+        }
+        .status-message {
+            margin-top: 1rem;
+            color: #007b00;
+            font-weight: 500;
+        }
+        .error-message {
+            margin-top: 1rem;
+            color: #c00;
+            font-weight: 500;
+        }
+        .btn-download {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 0.5rem 0.9rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s;
+            margin-right: 0.3rem;
+        }
+        .btn-download:hover {
+            background: #0056b3;
+        }
+        .btn-restore {
+            background: #28a745;
+            color: #fff;
+            border: none;
+            padding: 0.5rem 0.9rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        .btn-restore:hover {
+            background: #1e7e34;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    <li class="active"><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Backups</h1>
+                    <p>Gerencie os backups do sistema</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="backup-actions">
+                <button id="btnBackup" class="btn-add"><i class="fas fa-database"></i> Fazer Backup Agora</button>
+            </div>
+            <div id="statusMsg" class="status-message" style="display:none;"></div>
+            <div id="errorMsg" class="error-message" style="display:none;"></div>
+
+            <div class="backup-list">
+                <h2>Backups Disponíveis</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Arquivo</th>
+                            <th>Data</th>
+                            <th>Tamanho</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="backupTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnBackup = document.getElementById('btnBackup');
+        const statusMsg = document.getElementById('statusMsg');
+        const errorMsg = document.getElementById('errorMsg');
+        const backupTableBody = document.getElementById('backupTableBody');
+
+        function showStatus(msg) {
+            statusMsg.textContent = msg;
+            statusMsg.style.display = 'block';
+            errorMsg.style.display = 'none';
+        }
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+            statusMsg.style.display = 'none';
+        }
+        function clearMessages() {
+            statusMsg.style.display = 'none';
+            errorMsg.style.display = 'none';
+        }
+
+        function listarBackups() {
+            fetch('/api/backups/list')
+                .then(res => res.json())
+                .then(data => {
+                    backupTableBody.innerHTML = '';
+                    if (!data.length) {
+                        backupTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Nenhum backup encontrado</td></tr>';
+                        return;
+                    }
+                    data.forEach(bkp => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${bkp.nome}</td>
+                            <td>${bkp.data}</td>
+                            <td>${bkp.tamanho}</td>
+                            <td>
+                                <a href="/api/backups/download/${encodeURIComponent(bkp.nome)}" class="btn-download" title="Baixar"><i class="fas fa-download"></i></a>
+                                <button class="btn-restore" data-nome="${bkp.nome}" title="Restaurar"><i class="fas fa-sync"></i></button>
+                            </td>
+                        `;
+                        backupTableBody.appendChild(tr);
+                    });
+                    document.querySelectorAll('.btn-restore').forEach(btn => {
+                        btn.onclick = function() {
+                            if (confirm('Restaurar este backup? Isso irá sobrescrever o banco de dados atual.')) {
+                                restaurarBackupArquivo(this.getAttribute('data-nome'));
+                            }
+                        };
+                    });
+                });
+        }
+
+        btnBackup.addEventListener('click', function() {
+            clearMessages();
+            showStatus('Executando backup...');
+            fetch('/api/backups/run', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        showStatus('Backup realizado com sucesso!');
+                        listarBackups();
+                    } else {
+                        showError(data.error || 'Erro ao executar backup');
+                    }
+                })
+                .catch(() => showError('Erro ao executar backup'));
+        });
+
+        function restaurarBackupArquivo(nome) {
+            clearMessages();
+            showStatus('Restaurando backup...');
+            fetch('/api/backups/restore_file', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showStatus('Backup restaurado com sucesso!');
+                } else {
+                    showError(data.error || 'Erro ao restaurar backup');
+                }
+            })
+            .catch(() => showError('Erro ao restaurar backup'));
+        }
+
+        listarBackups();
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turmas - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .invisivel {
+            display: none !important;
+        }
+        .disabled-action {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        .filters-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .filters-row .search-box {
+            flex: 1 1 0;
+            width: 100%;
+            margin: 0;
+            position: relative;
+        }
+        .filters-row .search-box input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 2rem;
+        }
+        .filters-row .search-box i {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li class="active"><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Turmas</h1>
+                    <p>Gerencie as turmas do sistema</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="turmas-content">
+                <div class="section-header">
+                    <h2>Todas as Turmas</h2>
+                    <button class="btn-add" id="addTurmaBtn"
+                        {% if cargo < 4 %} style="display:none;" {% endif %}>
+                        <i class="fas fa-plus"></i> Nova Turma
+                    </button>
+                </div>
+                
+                <div class="filters-row">
+                    <div class="search-box">
+                        <input type="text" placeholder="Pesquisar turmas..." id="searchTurmas">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <label for="cursoFilter">Filtrar por Curso:</label>
+                        <select id="cursoFilter">
+                            <option value="all">Todos</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="periodoFilter">Filtrar por Período:</label>
+                        <select id="periodoFilter">
+                            <option value="all">Todos</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <table id="turmasTable">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nome da Turma</th>
+                            <th>Disciplina</th>
+                            <th>Horário</th>
+                            <th>Período Letivo</th>
+                            <th>Curso</th>
+                            <th id="acoesTh"
+                                {% if cargo < 4 %} style="display:none;" {% endif %}>
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="turmaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Nova Turma</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="turmaForm">
+                    <input type="hidden" id="turmaId">
+                    <div class="form-group">
+                        <label for="turmaDisciplina">Disciplina *</label>
+                        <input type="text" id="turmaDisciplina" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Horário *</label>
+                        <div class="horario-selector">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="turmaDiaSemana">Dia da Semana</label>
+                                    <select id="turmaDiaSemana" required>
+                                        <option value="">Selecione</option>
+                                        <option value="Segunda">Segunda-feira</option>
+                                        <option value="Terça">Terça-feira</option>
+                                        <option value="Quarta">Quarta-feira</option>
+                                        <option value="Quinta">Quinta-feira</option>
+                                        <option value="Sexta">Sexta-feira</option>
+                                        <option value="Sábado">Sábado</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="turmaHoraInicio">Hora Início</label>
+                                    <select id="turmaHoraInicio" required>
+                                        <option value="">--:--</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="turmaHoraFim">Hora Fim</label>
+                                    <select id="turmaHoraFim" required>
+                                        <option value="">--:--</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="turmaPeriodo">Período Letivo *</label>
+                        <input type="text" id="turmaPeriodo" placeholder="Ex: 2023.1" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="turmaCurso">Curso</label>
+                        <select id="turmaCurso">
+                            <option value="">Nenhum curso associado</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel">Cancelar</button>
+                        <button type="submit" class="btn-save">Salvar Turma</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const turmaModal = document.getElementById('turmaModal');
+        const btnAdd = document.getElementById('addTurmaBtn');
+        const btnClose = document.querySelector('.close-modal');
+        const btnCancel = document.querySelector('.btn-cancel');
+        const turmaForm = document.getElementById('turmaForm');
+        const turmasTableBody = document.querySelector('#turmasTable tbody');
+        const searchInput = document.getElementById('searchTurmas');
+        const cursoFilter = document.getElementById('cursoFilter');
+        const periodoFilter = document.getElementById('periodoFilter');
+        const turmaCurso = document.getElementById('turmaCurso');
+        const turmaPeriodo = document.getElementById('turmaPeriodo');
+        const turmaDiaSemana = document.getElementById('turmaDiaSemana');
+        const turmaHoraInicio = document.getElementById('turmaHoraInicio');
+        const turmaHoraFim = document.getElementById('turmaHoraFim');
+        const turmaDisciplina = document.getElementById('turmaDisciplina');
+        const turmaId = document.getElementById('turmaId');
+        const modalTitle = document.getElementById('modalTitle');
+        const acoesTh = document.getElementById('acoesTh');
+
+        const cargo = Number('{{ cargo }}');
+
+        let siglasCursos = {};
+        let nomesCursos = {};
+
+        let turmasCache = [];
+
+        function preencherHorarios() {
+            fetch('/api/horarios/disponiveis')
+                .then(res => res.json())
+                .then(horarios => {
+                    while (turmaHoraInicio.options.length > 1) turmaHoraInicio.remove(1);
+                    while (turmaHoraFim.options.length > 1) turmaHoraFim.remove(1);
+                    horarios.forEach(horario => {
+                        turmaHoraInicio.add(new Option(horario, horario));
+                        turmaHoraFim.add(new Option(horario, horario));
+                    });
+                });
+        }
+
+        function preencherCursos(callback) {
+            fetch('/api/cursos')
+                .then(res => res.json())
+                .then(cursos => {
+                    while (turmaCurso.options.length > 1) turmaCurso.remove(1);
+                    while (cursoFilter.options.length > 1) cursoFilter.remove(1);
+                    siglasCursos = {};
+                    nomesCursos = {};
+                    cursos.forEach(curso => {
+                        turmaCurso.add(new Option(curso.nome, curso.id_curso));
+                        cursoFilter.add(new Option(curso.nome, curso.id_curso));
+                        siglasCursos[curso.id_curso] = curso.sigla || gerarSigla(curso.nome);
+                        nomesCursos[curso.id_curso] = curso.nome;
+                    });
+                    if (callback) callback();
+                });
+        }
+
+        function gerarSigla(nome) {
+            return nome.split(' ').map(p => p[0]).join('').toUpperCase();
+        }
+
+        function preencherPeriodos() {
+            fetch('/api/turmas/periodos')
+                .then(res => res.json())
+                .then(periodos => {
+                    while (periodoFilter.options.length > 1) periodoFilter.remove(1);
+                    periodos.forEach(periodo => {
+                        periodoFilter.add(new Option(periodo, periodo));
+                    });
+                });
+        }
+
+        function gerarCodigoTurma(periodo, id) {
+            if (!periodo || !id) return '';
+            const periodoSemPontuacao = periodo.replace(/[^\dA-Za-z]/g, '');
+            return periodoSemPontuacao + id;
+        }
+
+        function renderizarTurmas(turmas) {
+            turmasTableBody.innerHTML = '';
+            if (!turmas.length) {
+                turmasTableBody.innerHTML = '<tr><td colspan="' + (cargo >= 4 ? 6 : 5) + '" style="text-align:center;">Nenhuma turma encontrada</td></tr>';
+                return;
+            }
+            turmas.forEach((turma, idx) => {
+                const codigoTurma = gerarCodigoTurma(turma.periodo_letivo || '', turma.id_turma || '');
+
+                let nomeCurso = '';
+                if (turma.nome_curso) {
+                    nomeCurso = turma.nome_curso;
+                } else if (turma.id_curso && nomesCursos[turma.id_curso]) {
+                    nomeCurso = nomesCursos[turma.id_curso];
+                }
+
+                const tr = document.createElement('tr');
+                let html = `
+    <td>${codigoTurma}</td>
+    <td>${turma.turma_nome || ''}</td>
+    <td>${turma.disciplina || ''}</td>
+    <td>${turma.horario || ''}</td>
+    <td>${turma.periodo_letivo || ''}</td>
+    <td>${nomeCurso || ''}</td>
+`;
+                if (cargo >= 4) {
+                    html += `<td class="actions">
+                        <button class="btn-edit" data-id="${turma.id_turma}"><i class="fas fa-edit"></i></button>
+                        <button class="btn-delete" data-id="${turma.id_turma}"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                }
+                tr.innerHTML = html;
+                turmasTableBody.appendChild(tr);
+            });
+            if (cargo >= 4) {
+                adicionarEventosAcoes();
+            }
+        }
+
+        function buscarTurmas() {
+            const params = new URLSearchParams();
+            if (cursoFilter.value && cursoFilter.value !== 'all') params.append('curso', cursoFilter.value);
+            if (periodoFilter.value && periodoFilter.value !== 'all') params.append('periodo', periodoFilter.value);
+            fetch('/api/turmas?' + params.toString())
+                .then(res => res.json())
+                .then(turmas => {
+                    turmasCache = turmas;
+                    aplicarFiltroPesquisa();
+                });
+        }
+
+        function aplicarFiltroPesquisa() {
+            let termo = searchInput.value.trim().toLowerCase();
+            if (!termo) {
+                renderizarTurmas(turmasCache);
+                return;
+            }
+            const turmasFiltradas = turmasCache.filter((turma, idx) => {
+                const codigoTurma = gerarCodigoTurma(turma.periodo_letivo || '', turma.id_turma || '').toLowerCase();
+
+                let nomeCurso = '';
+                if (turma.nome_curso) {
+                    nomeCurso = turma.nome_curso.toLowerCase();
+                } else if (turma.id_curso && nomesCursos[turma.id_curso]) {
+                    nomeCurso = nomesCursos[turma.id_curso].toLowerCase();
+                }
+
+                const disciplina = (turma.disciplina || '').toLowerCase();
+
+                return codigoTurma.includes(termo) ||
+                       disciplina.includes(termo) ||
+                       nomeCurso.includes(termo);
+            });
+            renderizarTurmas(turmasFiltradas);
+        }
+
+        function adicionarEventosAcoes() {
+            document.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (!id) {
+                        alert('ID da turma não encontrado.');
+                        return;
+                    }
+                    fetch(`/api/turmas/${id}`)
+                        .then(async res => {
+                            if (!res.ok) {
+                                let msg = 'Erro ao buscar turma';
+                                try {
+                                    const data = await res.json();
+                                    msg = data.error || msg;
+                                } catch {}
+                                throw new Error(msg);
+                            }
+                            return res.json();
+                        })
+                        .then(turma => {
+                            if (!turma || !turma.id_turma) {
+                                alert('Turma não encontrada.');
+                                return;
+                            }
+                            modalTitle.textContent = 'Editar Turma';
+                            turmaId.value = turma.id_turma || '';
+                            turmaDisciplina.value = turma.disciplina || '';
+                            turmaPeriodo.value = turma.periodo_letivo || '';
+                            if (turma.id_curso) {
+                                turmaCurso.value = turma.id_curso;
+                            } else {
+                                turmaCurso.value = '';
+                            }
+                            if (turma.horario) {
+                                let horarioParts = turma.horario.split(' ');
+                                let dia = horarioParts[0];
+                                if (dia.endsWith('-feira')) {
+                                    dia = dia.replace('-feira', '');
+                                }
+                                const horas = horarioParts.slice(1).join(' ');
+                                let inicio = '', fim = '';
+                                if (horas && horas.includes('-')) {
+                                    [inicio, fim] = horas.split('-');
+                                }
+                                turmaDiaSemana.value = dia || '';
+                                turmaHoraInicio.value = inicio.trim() || '';
+                                turmaHoraFim.value = fim.trim() || '';
+                            } else {
+                                turmaDiaSemana.value = '';
+                                turmaHoraInicio.value = '';
+                                turmaHoraFim.value = '';
+                            }
+                            turmaModal.style.display = 'flex';
+                        })
+                        .catch(err => {
+                            alert(err.message);
+                        });
+                };
+            });
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (confirm('Tem certeza que deseja excluir esta turma?')) {
+                        fetch(`/api/turmas/${id}`, { method: 'DELETE' })
+                            .then(res => res.json())
+                            .then(resp => {
+                                if (resp.success) {
+                                    buscarTurmas();
+                                } else {
+                                    alert(resp.error || 'Erro ao excluir turma');
+                                }
+                            });
+                    }
+                };
+            });
+        }
+
+        if (cargo >= 4) {
+            btnAdd.addEventListener('click', function() {
+                modalTitle.textContent = 'Nova Turma';
+                turmaForm.reset();
+                turmaId.value = '';
+                turmaModal.style.display = 'flex';
+            });
+        }
+
+        function fecharModal() {
+            turmaModal.style.display = 'none';
+        }
+        btnClose.addEventListener('click', fecharModal);
+        btnCancel.addEventListener('click', fecharModal);
+        window.addEventListener('click', function(event) {
+            if (event.target === turmaModal) fecharModal();
+        });
+
+        turmaForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (cargo < 4) return;
+            const id = turmaId.value;
+            const disciplina = turmaDisciplina.value.trim();
+            const dia = turmaDiaSemana.value;
+            const inicio = turmaHoraInicio.value;
+            const fim = turmaHoraFim.value;
+            const periodo = turmaPeriodo.value.trim();
+            const id_curso = turmaCurso.value;
+
+            if (!disciplina || !dia || !inicio || !fim || !periodo) {
+                alert('Preencha todos os campos obrigatórios.');
+                return;
+            }
+            if (inicio >= fim) {
+                alert('Hora final deve ser maior que hora inicial');
+                return;
+            }
+            const horario = `${dia} ${inicio}-${fim}`;
+            const turmaData = {
+                disciplina,
+                horario,
+                periodo_letivo: periodo,
+                id_curso: id_curso || null
+            };
+
+            let url = '/api/turmas';
+            let method = 'POST';
+            if (id) {
+                url = `/api/turmas/${id}`;
+                method = 'PUT';
+            }
+
+            fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(turmaData)
+            })
+            .then(async res => {
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Erro ao salvar turma');
+                }
+                return res.json();
+            })
+            .then(() => {
+                fecharModal();
+                buscarTurmas();
+            })
+            .catch(err => alert(err.message));
+        });
+
+        cursoFilter.addEventListener('change', buscarTurmas);
+        periodoFilter.addEventListener('change', buscarTurmas);
+        searchInput.addEventListener('input', function() {
+            aplicarFiltroPesquisa();
+        });
+
+        preencherHorarios();
+        preencherCursos(function() {
+            preencherPeriodos();
+            buscarTurmas();
+        });
+
+        if (cargo < 4) {
+            if (btnAdd) btnAdd.style.display = 'none';
+            if (acoesTh) acoesTh.style.display = 'none';
+        }
+    });
+    </script>
+</body>
+</html>

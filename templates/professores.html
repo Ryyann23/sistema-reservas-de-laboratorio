@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professores - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .invisivel { display: none !important; }
+        .disabled-action { pointer-events: none; opacity: 0.5; }
+        .professores-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+        .filters-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .filters-row .search-box {
+            flex: 1 1 0;
+            width: 100%;
+            margin: 0;
+            position: relative;
+        }
+        .filters-row .search-box input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 2rem; /* espaço para o ícone */
+        }
+        .filters-row .search-box i {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li class="active"><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Professores</h1>
+                    <p>Gerencie os professores do sistema</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="professores-content">
+                <div class="section-header">
+                    <h2>Todos os Professores</h2>
+                    <button class="btn-add" id="addProfessorBtn"
+                        {% if cargo < 4 %} style="display:none;" {% endif %}>
+                        <i class="fas fa-plus"></i> Novo Professor
+                    </button>
+                </div>
+                
+                <div class="filters-row">
+                    <div class="search-box">
+                        <input type="text" placeholder="Pesquisar professores..." id="searchProfessores">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <label for="cursoFilter">Filtrar por Curso:</label>
+                        <select id="cursoFilter">
+                            <option value="all">Todos</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <table id="professoresTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Matrícula</th>
+                            <th>Nome</th>
+                            <th>Email</th>
+                            <th>Curso</th>
+                            <th id="acoesTh"
+                                {% if cargo < 4 %} style="display:none;" {% endif %}>
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="professorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Novo Professor</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="professorForm">
+                    <input type="hidden" id="professorId">
+                    
+                    <div class="form-group">
+                        <label for="professorNome">Nome Completo *</label>
+                        <input type="text" id="professorNome" maxlength="100" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="professorEmail">Email *</label>
+                        <input type="email" id="professorEmail" maxlength="100" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="professorCurso">Curso de Origem *</label>
+                        <select id="professorCurso" required>
+                            <option value="">Selecione um curso</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="professorSenha">Senha *</label>
+                        <input type="password" id="professorSenha" maxlength="16" required>
+                        <small>A senha deve ter entre 6 e 16 caracteres</small>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel">Cancelar</button>
+                        <button type="submit" class="btn-save">Salvar Professor</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const professorModal = document.getElementById('professorModal');
+        const btnAdd = document.getElementById('addProfessorBtn');
+        const btnClose = document.querySelector('.close-modal');
+        const btnCancel = document.querySelector('.btn-cancel');
+        const professorForm = document.getElementById('professorForm');
+        const professoresTableBody = document.querySelector('#professoresTable tbody');
+        const searchInput = document.getElementById('searchProfessores');
+        const cursoFilter = document.getElementById('cursoFilter');
+        const professorCurso = document.getElementById('professorCurso');
+        const professorId = document.getElementById('professorId');
+        const professorNome = document.getElementById('professorNome');
+        const professorEmail = document.getElementById('professorEmail');
+        const modalTitle = document.getElementById('modalTitle');
+        const acoesTh = document.getElementById('acoesTh');
+
+        const cargo = Number('{{ cargo }}');
+
+        let nomesCursos = {};
+
+        function preencherCursos(callback) {
+            fetch('/api/cursos')
+                .then(res => res.json())
+                .then(cursos => {
+                    while (professorCurso.options.length > 1) professorCurso.remove(1);
+                    while (cursoFilter.options.length > 1) cursoFilter.remove(1);
+                    nomesCursos = {};
+                    cursos.forEach(curso => {
+                        professorCurso.add(new Option(curso.nome, curso.id_curso));
+                        cursoFilter.add(new Option(curso.nome, curso.id_curso));
+                        nomesCursos[curso.id_curso] = curso.nome;
+                    });
+                    if (callback) callback();
+                });
+        }
+
+        function renderizarProfessores(professores) {
+            professoresTableBody.innerHTML = '';
+            if (!professores.length) {
+                professoresTableBody.innerHTML = '<tr><td colspan="' + (cargo >= 4 ? 6 : 5) + '" style="text-align:center;">Nenhum professor encontrado</td></tr>';
+                return;
+            }
+            
+            professores.forEach(professor => {
+                const tr = document.createElement('tr');
+                let html = `
+                    <td>${professor.id_usuario || ''}</td>
+                    <td>${professor.matricula || ''}</td>
+                    <td>${professor.nome || ''}</td>
+                    <td>${professor.email || ''}</td>
+                    <td>${professor.id_curso ? (nomesCursos[professor.id_curso] || '') : ''}</td>
+                `;
+                
+                if (cargo >= 4) {
+                    html += `<td class="actions">
+                        <button class="btn-edit" data-id="${professor.id_usuario}"><i class="fas fa-edit"></i></button>
+                        <button class="btn-delete" data-id="${professor.id_usuario}"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                }
+                
+                tr.innerHTML = html;
+                professoresTableBody.appendChild(tr);
+            });
+            
+            if (cargo >= 4) {
+                adicionarEventosAcoes();
+            }
+        }
+
+        function buscarProfessores() {
+            const params = new URLSearchParams();
+            params.append('cargo', 1); 
+            if (cursoFilter.value && cursoFilter.value !== 'all') params.append('curso', cursoFilter.value);
+            if (searchInput.value) params.append('search', searchInput.value);
+
+            fetch('/api/usuarios?' + params.toString())
+                .then(res => res.json())
+                .then(renderizarProfessores);
+        }
+
+        function adicionarEventosAcoes() {
+            document.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (!id) {
+                        alert('ID do professor não encontrado.');
+                        return;
+                    }
+                    fetch(`/api/usuarios/${id}`)
+                        .then(async res => {
+                            if (!res.ok) {
+                                let msg = 'Erro ao buscar professor';
+                                try {
+                                    const data = await res.json();
+                                    msg = data.error || msg;
+                                } catch {}
+                                throw new Error(msg);
+                            }
+                            return res.json();
+                        })
+                        .then(professor => {
+                            if (!professor || !professor.id_usuario) {
+                                alert('Professor não encontrado.');
+                                return;
+                            }
+                            modalTitle.textContent = 'Editar Professor';
+                            professorId.value = professor.id_usuario || '';
+                            professorNome.value = professor.nome || '';
+                            professorEmail.value = professor.email || '';
+                            professorCurso.value = professor.id_curso || '';
+                            professorModal.style.display = 'flex';
+                        })
+                        .catch(err => {
+                            alert(err.message);
+                        });
+                };
+            });
+            
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (confirm('Tem certeza que deseja excluir este professor?')) {
+                        fetch(`/api/usuarios/${id}`, { method: 'DELETE' })
+                            .then(res => res.json())
+                            .then(resp => {
+                                if (resp.success) {
+                                    buscarProfessores();
+                                } else {
+                                    alert(resp.error || 'Erro ao excluir professor');
+                                }
+                            });
+                    }
+                };
+            });
+        }
+
+        function gerarMatricula() {
+            let matricula = '';
+            for (let i = 0; i < 6; i++) {
+                matricula += Math.floor(Math.random() * 10);
+            }
+            return matricula;
+        }
+
+        if (cargo >= 4) {
+            btnAdd.addEventListener('click', function() {
+                if (professorCurso.options.length <= 1) {
+                    preencherCursos(function() {
+                        modalTitle.textContent = 'Novo Professor';
+                        professorForm.reset();
+                        professorId.value = '';
+                        professorModal.style.display = 'flex';
+                    });
+                } else {
+                    modalTitle.textContent = 'Novo Professor';
+                    professorForm.reset();
+                    professorId.value = '';
+                    professorModal.style.display = 'flex';
+                }
+            });
+        }
+
+        function fecharModal() {
+            professorModal.style.display = 'none';
+        }
+        btnClose.addEventListener('click', fecharModal);
+        btnCancel.addEventListener('click', fecharModal);
+        window.addEventListener('click', function(event) {
+            if (event.target === professorModal) fecharModal();
+        });
+
+        professorForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (cargo < 4) return; 
+            
+            const id = professorId.value;
+            const nome = professorNome.value.trim();
+            const email = professorEmail.value.trim();
+            const senha = professorSenha.value;
+            const id_curso = professorCurso.value;
+
+            if (!nome || !email || !id_curso) {
+                alert('Preencha todos os campos obrigatórios.');
+                return;
+            }
+            if (!id && !senha) { 
+                alert('A senha é obrigatória para novos professores.');
+                return;
+            }
+            if (senha && (senha.length < 6 || senha.length > 16)) {
+                alert('A senha deve ter entre 6 e 16 caracteres.');
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                alert('Por favor, insira um email válido.');
+                return;
+            }
+
+            let professorData = {
+                nome,
+                email,
+                cargo: 1, 
+                id_curso
+            };
+            if (senha) professorData.senha = senha;
+
+            if (!id) {
+                function checarMatriculaUnica(matricula, callback) {
+                    fetch('/api/usuarios?matricula=' + encodeURIComponent(matricula))
+                        .then(res => res.json())
+                        .then(usuarios => {
+                            callback(!usuarios || usuarios.length === 0);
+                        });
+                }
+                function gerarMatriculaUnica(callback) {
+                    let tentativa = 0;
+                    function tentar() {
+                        const matricula = gerarMatricula();
+                        checarMatriculaUnica(matricula, function(unica) {
+                            if (unica) {
+                                callback(matricula);
+                            } else if (tentativa < 10) {
+                                tentativa++;
+                                tentar();
+                            } else {
+                                alert('Não foi possível gerar uma matrícula única. Tente novamente.');
+                            }
+                        });
+                    }
+                    tentar();
+                }
+                gerarMatriculaUnica(function(matriculaGerada) {
+                    professorData.matricula = matriculaGerada;
+                    fetch('/api/usuarios', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(professorData)
+                    })
+                    .then(async res => {
+                        if (!res.ok) {
+                            const data = await res.json();
+                            throw new Error(data.error || 'Erro ao salvar professor');
+                        }
+                        return res.json();
+                    })
+                    .then(() => {
+                        fecharModal();
+                        buscarProfessores();
+                    })
+                    .catch(err => alert(err.message));
+                });
+                return;
+            } else {
+                let url = `/api/usuarios/${id}`;
+                fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(professorData)
+                })
+                .then(async res => {
+                    if (!res.ok) {
+                        const data = await res.json();
+                        throw new Error(data.error || 'Erro ao salvar professor');
+                    }
+                    return res.json();
+                })
+                .then(() => {
+                    fecharModal();
+                    buscarProfessores();
+                })
+                .catch(err => alert(err.message));
+            }
+        });
+
+        cursoFilter.addEventListener('change', buscarProfessores);
+        searchInput.addEventListener('input', function() {
+            buscarProfessores();
+        });
+
+        preencherCursos(buscarProfessores);
+
+        if (cargo < 4) {
+            if (btnAdd) btnAdd.style.display = 'none';
+            if (acoesTh) acoesTh.style.display = 'none';
+        }
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+2025-05-23 02:01:10,211 - INFO - === INÍCIO DO BACKUP NATIVO ===
+2025-05-23 02:01:10,212 - INFO - Executando backup via driver nativo
+2025-05-23 02:01:10,213 - INFO - === INÍCIO DO PROCESSO DE BACKUP ===
+2025-05-23 02:01:10,472 - INFO - Conexão bem-sucedida. Tabelas encontradas: 9
+2025-05-23 02:01:10,475 - INFO - Iniciando dump do banco de dados...
+2025-05-23 02:01:10,674 - INFO - Backup compactado criado: C:\Users\ryanb/backups/mysql/arquivos\tde_nayron-2025-05-23_02-01.sql.gz
+2025-05-23 02:01:10,710 - INFO - Arquivo criptografado criado: C:\Users\ryanb/backups/mysql/arquivos\tde_nayron-2025-05-23_02-01.sql.gz.enc
+2025-05-23 02:01:10,782 - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-05-23 02:01:14,232 - INFO - Upload para Google Drive concluído com sucesso!
+2025-05-23 02:01:14,244 - INFO - === PROCESSO DE BACKUP CONCLUÍDO ===
+2025-05-23 02:01:14,246 - INFO - Backup concluído com sucesso em 4.03 segundos
+

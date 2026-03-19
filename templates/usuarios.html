@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuários - Sistema de Laboratórios</title>
+    <link rel="icon" type="image/png" href="/static/img/logo-mini.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/global.css">
+    <style>
+        .invisivel { display: none !important; }
+        .disabled-action { pointer-events: none; opacity: 0.5; }
+        .usuarios-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+        .filters-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .filters-row .search-box {
+            flex: 1 1 0;
+            width: 100%;
+            margin: 0;
+            position: relative;
+        }
+        .filters-row .search-box input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding-right: 2rem; /* espaço para o ícone */
+        }
+        .filters-row .search-box i {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo">
+                <img src="/static/img/logo.png" alt="Logo" style="width:60%; height:auto;">
+                <h2>Reserva de Laboratórios</h2>
+            </div>
+            <nav class="menu">
+                <ul>
+                    <li><a href="/dashboard"><i class="fas fa-home"></i> Dashboard</a></li>
+                    <li><a href="/reservas"><i class="fas fa-calendar-check"></i> Reservas</a></li>
+                    <li><a href="/laboratorios"><i class="fas fa-flask"></i> Laboratórios</a></li>
+                    <li><a href="/professores"><i class="fas fa-chalkboard-teacher"></i> Professores</a></li>
+                    <li><a href="/turmas"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li class="active"><a href="/usuarios"><i class="fas fa-user"></i> Usuários</a></li>
+                    {% if cargo == 5 %}
+                    <li><a href="/backups"><i class="fas fa-database"></i> Backups</a></li>
+                    {% endif %}
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Usuários</h1>
+                    <p>Gerencie os usuários do sistema</p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span id="userRole">{{ cargo_nome }} : {{ nome_usuario }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="usuarios-content">
+                <div class="section-header">
+                    <h2>Todos os Usuários</h2>
+                    <button class="btn-add" id="addUsuarioBtn"
+                        {% if cargo < 4 %} style="display:none;" {% endif %}>
+                        <i class="fas fa-plus"></i> Novo Usuário
+                    </button>
+                </div>
+                
+                <div class="filters-row">
+                    <div class="search-box">
+                        <input type="text" placeholder="Pesquisar por ID, matrícula, nome, email ou curso..." id="searchUsuarios">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <label for="cargoFilter">Filtrar por Cargo:</label>
+                        <select id="cargoFilter">
+                            <option value="all">Todos</option>
+                            <option value="0">Auditor</option>
+                            <option value="1">Professor</option>
+                            <option value="2">Técnico</option>
+                            <option value="3">Coordenador de Curso</option>
+                            <option value="4">Coordenador de Laboratório</option>
+                            <option value="5">Reitoria</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="cursoFilter">Filtrar por Curso:</label>
+                        <select id="cursoFilter">
+                            <option value="all">Todos</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <table id="usuariosTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Matrícula</th>
+                            <th>Nome</th>
+                            <th>Email</th>
+                            <th>Cargo</th>
+                            <th>Curso</th>
+                            <th id="acoesTh"
+                                {% if cargo < 4 %} style="display:none;" {% endif %}>
+                                Ações
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="usuarioModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Novo Usuário</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="usuarioForm">
+                    <input type="hidden" id="usuarioId">
+                    
+                    <div class="form-group">
+                        <label for="usuarioNome">Nome Completo *</label>
+                        <input type="text" id="usuarioNome" maxlength="100" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="usuarioEmail">Email *</label>
+                        <input type="email" id="usuarioEmail" maxlength="100" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="usuarioSenha">Senha *</label>
+                        <input type="password" id="usuarioSenha" maxlength="16" required>
+                        <small>A senha deve ter entre 6 e 16 caracteres</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="usuarioCargo">Cargo *</label>
+                        <select id="usuarioCargo" required>
+                            <option value="">Selecione um cargo</option>
+                            <option value="0">Auditor</option>
+                            <option value="1">Professor</option>
+                            <option value="2">Técnico</option>
+                            <option value="3">Coordenador de Curso</option>
+                            <option value="4">Coordenador de Laboratório</option>
+                            <option value="5">Reitoria</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="usuarioCurso">Curso (opcional)</label>
+                        <select id="usuarioCurso">
+                            <option value="">Nenhum curso associado</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel">Cancelar</button>
+                        <button type="submit" class="btn-save">Salvar Usuário</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const usuarioModal = document.getElementById('usuarioModal');
+        const btnAdd = document.getElementById('addUsuarioBtn');
+        const btnClose = document.querySelector('.close-modal');
+        const btnCancel = document.querySelector('.btn-cancel');
+        const usuarioForm = document.getElementById('usuarioForm');
+        const usuariosTableBody = document.querySelector('#usuariosTable tbody');
+        const searchInput = document.getElementById('searchUsuarios');
+        const cargoFilter = document.getElementById('cargoFilter');
+        const cursoFilter = document.getElementById('cursoFilter');
+        const usuarioCurso = document.getElementById('usuarioCurso');
+        const usuarioId = document.getElementById('usuarioId');
+        const usuarioNome = document.getElementById('usuarioNome');
+        const usuarioEmail = document.getElementById('usuarioEmail');
+        const usuarioSenha = document.getElementById('usuarioSenha');
+        const usuarioCargo = document.getElementById('usuarioCargo');
+        const modalTitle = document.getElementById('modalTitle');
+        const acoesTh = document.getElementById('acoesTh');
+
+        const cargo = Number('{{ cargo }}');
+
+        let nomesCursos = {};
+
+        const nomesCargos = {
+            0: 'Auditor',
+            1: 'Professor',
+            2: 'Técnico',
+            3: 'Coordenador de Curso',
+            4: 'Coordenador de Laboratório',
+            5: 'Reitoria'
+        };
+
+        function preencherCursos(callback) {
+            fetch('/api/cursos')
+                .then(res => res.json())
+                .then(cursos => {
+                    while (usuarioCurso.options.length > 1) usuarioCurso.remove(1);
+                    while (cursoFilter.options.length > 1) cursoFilter.remove(1);
+                    nomesCursos = {};
+                    cursos.forEach(curso => {
+                        usuarioCurso.add(new Option(curso.nome, curso.id_curso));
+                        cursoFilter.add(new Option(curso.nome, curso.id_curso));
+                        nomesCursos[curso.id_curso] = curso.nome;
+                    });
+                    if (callback) callback();
+                });
+        }
+
+        function renderizarUsuarios(usuarios) {
+            usuariosTableBody.innerHTML = '';
+            if (!usuarios.length) {
+                usuariosTableBody.innerHTML = '<tr><td colspan="' + (cargo >= 4 ? 7 : 6) + '" style="text-align:center;">Nenhum usuário encontrado</td></tr>';
+                return;
+            }
+            
+            usuarios.forEach(usuario => {
+                const tr = document.createElement('tr');
+                let html = `
+                    <td>${usuario.id_usuario || ''}</td>
+                    <td>${usuario.matricula || ''}</td>
+                    <td>${usuario.nome || ''}</td>
+                    <td>${usuario.email || ''}</td>
+                    <td>${nomesCargos[usuario.cargo] || 'Desconhecido'}</td>
+                    <td>${usuario.id_curso ? (nomesCursos[usuario.id_curso] || '') : ''}</td>
+                `;
+                
+                if (cargo >= 4) {
+                    html += `<td class="actions">
+                        <button class="btn-edit" data-id="${usuario.id_usuario}"><i class="fas fa-edit"></i></button>
+                        <button class="btn-delete" data-id="${usuario.id_usuario}"><i class="fas fa-trash"></i></button>
+                    </td>`;
+                }
+                
+                tr.innerHTML = html;
+                usuariosTableBody.appendChild(tr);
+            });
+            
+            if (cargo >= 4) {
+                adicionarEventosAcoes();
+            }
+        }
+
+        function buscarUsuarios() {
+            const params = new URLSearchParams();
+            if (cargoFilter.value && cargoFilter.value !== 'all') params.append('cargo', cargoFilter.value);
+            if (cursoFilter.value && cursoFilter.value !== 'all') params.append('curso', cursoFilter.value);
+            fetch('/api/usuarios?' + params.toString())
+                .then(res => res.json())
+                .then(usuarios => {
+                    const termo = searchInput.value.trim().toLowerCase();
+                    if (!termo) {
+                        renderizarUsuarios(usuarios);
+                        return;
+                    }
+                    const filtrados = usuarios.filter(usuario => {
+                        if (usuario.id_usuario && String(usuario.id_usuario).toLowerCase().includes(termo)) return true;
+                        if (usuario.matricula && String(usuario.matricula).toLowerCase().includes(termo)) return true;
+                        if (usuario.nome && usuario.nome.toLowerCase().includes(termo)) return true;
+                        if (usuario.email && usuario.email.toLowerCase().includes(termo)) return true;
+                        if (usuario.id_curso && nomesCursos[usuario.id_curso] && nomesCursos[usuario.id_curso].toLowerCase().includes(termo)) return true;
+                        return false;
+                    });
+                    renderizarUsuarios(filtrados);
+                });
+        }
+
+        function adicionarEventosAcoes() {
+            document.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (!id) {
+                        alert('ID do usuário não encontrado.');
+                        return;
+                    }
+                    fetch(`/api/usuarios/${id}`)
+                        .then(async res => {
+                            if (!res.ok) {
+                                let msg = 'Erro ao buscar usuário';
+                                try {
+                                    const data = await res.json();
+                                    msg = data.error || msg;
+                                } catch {}
+                                throw new Error(msg);
+                            }
+                            return res.json();
+                        })
+                        .then(usuario => {
+                            if (!usuario || !usuario.id_usuario) {
+                                alert('Usuário não encontrado.');
+                                return;
+                            }
+                            modalTitle.textContent = 'Editar Usuário';
+                            usuarioId.value = usuario.id_usuario || '';
+                            usuarioNome.value = usuario.nome || '';
+                            usuarioEmail.value = usuario.email || '';
+                            usuarioSenha.value = '';
+                            usuarioCargo.value = usuario.cargo || '';
+                            if (usuario.id_curso) {
+                                usuarioCurso.value = usuario.id_curso;
+                            } else {
+                                usuarioCurso.value = '';
+                            }
+                            usuarioModal.style.display = 'flex';
+                        })
+                        .catch(err => {
+                            alert(err.message);
+                        });
+                };
+            });
+            
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.onclick = function() {
+                    const id = this.getAttribute('data-id');
+                    if (confirm('Tem certeza que deseja excluir este usuário?')) {
+                        fetch(`/api/usuarios/${id}`, { method: 'DELETE' })
+                            .then(res => res.json())
+                            .then(resp => {
+                                if (resp.success) {
+                                    buscarUsuarios();
+                                } else {
+                                    alert(resp.error || 'Erro ao excluir usuário');
+                                }
+                            });
+                    }
+                };
+            });
+        }
+
+        function gerarMatricula() {
+            let matricula = '';
+            for (let i = 0; i < 6; i++) {
+            matricula += Math.floor(Math.random() * 10);
+            }
+            return matricula;
+        }
+
+        if (cargo >= 4) {
+            btnAdd.addEventListener('click', function() {
+                modalTitle.textContent = 'Novo Usuário';
+                usuarioForm.reset();
+                usuarioId.value = '';
+                usuarioModal.style.display = 'flex';
+            });
+        }
+
+        function fecharModal() {
+            usuarioModal.style.display = 'none';
+        }
+        btnClose.addEventListener('click', fecharModal);
+        btnCancel.addEventListener('click', fecharModal);
+        window.addEventListener('click', function(event) {
+            if (event.target === usuarioModal) fecharModal();
+        });
+
+        usuarioForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (cargo < 4) return; 
+            
+            const id = usuarioId.value;
+            const nome = usuarioNome.value.trim();
+            const email = usuarioEmail.value.trim();
+            const senha = usuarioSenha.value;
+            const cargoUsuario = usuarioCargo.value;
+            const id_curso = usuarioCurso.value || null;
+
+            if (!nome || !email || !cargoUsuario) {
+                alert('Preencha todos os campos obrigatórios.');
+                return;
+            }
+            
+            if (!id && !senha) { 
+                alert('A senha é obrigatória para novos usuários.');
+                return;
+            }
+            
+            if (senha && (senha.length < 6 || senha.length > 16)) {
+                alert('A senha deve ter entre 6 e 16 caracteres.');
+                return;
+            }
+            
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                alert('Por favor, insira um email válido.');
+                return;
+            }
+
+            let usuarioData = {
+                nome,
+                email,
+                cargo: cargoUsuario,
+                id_curso
+            };
+
+            if (!id) {
+                function checarMatriculaUnica(matricula, callback) {
+                    fetch('/api/usuarios?matricula=' + encodeURIComponent(matricula))
+                        .then(res => res.json())
+                        .then(usuarios => {
+                            callback(!usuarios || usuarios.length === 0);
+                        });
+                }
+                function gerarMatriculaUnica(callback) {
+                    let tentativa = 0;
+                    function tentar() {
+                        const matricula = gerarMatricula();
+                        checarMatriculaUnica(matricula, function(unica) {
+                            if (unica) {
+                                callback(matricula);
+                            } else if (tentativa < 10) {
+                                tentativa++;
+                                tentar();
+                            } else {
+                                alert('Não foi possível gerar uma matrícula única. Tente novamente.');
+                            }
+                        });
+                    }
+                    tentar();
+                }
+                gerarMatriculaUnica(function(matriculaGerada) {
+                    usuarioData.matricula = matriculaGerada;
+                    if (senha) usuarioData.senha = senha;
+                    fetch('/api/usuarios', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(usuarioData)
+                    })
+                    .then(async res => {
+                        if (!res.ok) {
+                            const data = await res.json();
+                            throw new Error(data.error || 'Erro ao salvar usuário');
+                        }
+                        return res.json();
+                    })
+                    .then(() => {
+                        fecharModal();
+                        buscarUsuarios();
+                    })
+                    .catch(err => alert(err.message));
+                });
+                return;
+            } else {
+                if (senha) usuarioData.senha = senha;
+                let url = `/api/usuarios/${id}`;
+                fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(usuarioData)
+                })
+                .then(async res => {
+                    if (!res.ok) {
+                        const data = await res.json();
+                        throw new Error(data.error || 'Erro ao salvar usuário');
+                    }
+                    return res.json();
+                })
+                .then(() => {
+                    fecharModal();
+                    buscarUsuarios();
+                })
+                .catch(err => alert(err.message));
+            }
+        });
+
+        cargoFilter.addEventListener('change', buscarUsuarios);
+        cursoFilter.addEventListener('change', buscarUsuarios);
+        searchInput.addEventListener('input', function() {
+            buscarUsuarios();
+        });
+
+        preencherCursos(buscarUsuarios);
+
+        if (cargo < 4) {
+            if (btnAdd) btnAdd.style.display = 'none';
+            if (acoesTh) acoesTh.style.display = 'none';
+        }
+    });
+    </script>
+</body>
+</html>
